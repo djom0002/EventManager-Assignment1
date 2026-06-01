@@ -1,0 +1,84 @@
+﻿@{
+    ViewData["Title"] = "About Me";
+    var questions = ViewData["Questions"] as List<(string Question, string Answer)>;
+}
+
+<div class="container">
+    <h1>About Me</h1>
+
+    <section class="card">
+        <h2>Personal Information</h2>
+        <p><strong>Name:</strong> @ViewData["FullName"]</p>
+        <p><strong>Student Number:</strong> @ViewData["StudentNumber"]</p>
+        <p><strong>Email:</strong> @ViewData["Email"]</p>
+    </section>
+
+    <section class="card">
+        <h2>About Me</h2>
+        <p>@ViewData["AboutMe"]</p>
+    </section>
+
+    <section class="card">
+        <h2>Course Expectations</h2>
+        <p>@ViewData["CourseExpectations"]</p>
+    </section>
+
+    <section class="card">
+        <h2>Questions and Answers</h2>
+
+        @foreach (var item in questions)
+        {
+            <div class="qa">
+                <h3>@item.Question</h3>
+                <p>@item.Answer</p>
+            </div>
+        }
+    </section>
+</div>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f6f8;
+        color: #222;
+    }
+
+    .container {
+        max-width: 900px;
+        margin: 40px auto;
+        padding: 20px;
+    }
+
+    h1 {
+        text-align: center;
+        color: #1f4e79;
+        margin-bottom: 30px;
+    }
+
+    .card {
+        background: white;
+        padding: 25px;
+        margin-bottom: 20px;
+        border-radius: 12px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+        color: #1f4e79;
+        border-bottom: 2px solid #ddd;
+        padding-bottom: 8px;
+    }
+
+    .qa {
+        margin-top: 20px;
+        padding: 15px;
+        background-color: #eef4fa;
+        border-left: 5px solid #1f4e79;
+        border-radius: 8px;
+    }
+
+    .qa h3 {
+        margin-top: 0;
+        color: #333;
+    }
+</style>

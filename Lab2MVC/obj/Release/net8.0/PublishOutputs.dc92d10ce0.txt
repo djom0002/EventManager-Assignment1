@@ -1,0 +1,13 @@
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\Lab2MVC.exe
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\publish\web.config
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\appsettings.Development.json
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\appsettings.json
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\publish\appsettings.Development.json
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\publish\appsettings.json
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\publish\Lab2MVC.deps.json
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\publish\Lab2MVC.runtimeconfig.json
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\publish\Lab2MVC.staticwebassets.endpoints.json
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\Lab2MVC.dll
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\Lab2MVC.deps.json
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\Lab2MVC.runtimeconfig.json
+C:\Users\brice\OneDrive - Algonquin College\Level 6\.NET Enterprise Application Development\Lab2\Lab2MVC\publish\Lab2MVC.pdb
