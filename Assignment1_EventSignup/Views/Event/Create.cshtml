@@ -1,0 +1,101 @@
+﻿@model Assignment1_EventSignup.Models.Event
+
+@{
+    ViewData["Title"] = "Create Event";
+}
+
+<h1>Create Event</h1>
+
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create"
+              method="post"
+              enctype="multipart/form-data">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description"
+                       class="form-label"></label>
+
+                <textarea asp-for="Description"
+                          class="form-control"
+                          rows="4"></textarea>
+
+                <span asp-validation-for="Description"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Date" class="form-label"></label>
+
+                <input asp-for="Date"
+                       type="datetime-local"
+                       class="form-control" />
+
+                <span asp-validation-for="Date"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Location"
+                       class="form-label"></label>
+
+                <input asp-for="Location"
+                       class="form-control" />
+
+                <span asp-validation-for="Location"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label for="bannerImage"
+                       class="form-label">
+                    Banner Image
+                </label>
+
+                <input type="file"
+                       id="bannerImage"
+                       name="bannerImage"
+                       class="form-control"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+
+                <span class="text-danger">
+                    @Html.ValidationMessage("bannerImage")
+                </span>
+
+                <div class="form-text">
+                    Accepted formats: JPG, JPEG, PNG, or WEBP.
+                    Maximum size: 5 MB.
+                </div>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-success">
+                Create
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-secondary">
+                Back to Events
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync(
+            "_ValidationScriptsPartial");
+    }
+}

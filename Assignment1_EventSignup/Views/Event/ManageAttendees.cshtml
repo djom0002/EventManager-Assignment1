@@ -17,22 +17,48 @@
     <div class="card-body">
         <h2>Sign Up for @Model.Title</h2>
 
-        <form asp-controller="Event" asp-action="SignUp" method="post">
-            <input type="hidden" name="eventId" value="@Model.Id" />
+        <form asp-controller="Event"
+              asp-action="SignUp"
+              method="post">
+
+            <input type="hidden"
+                   name="eventId"
+                   value="@Model.Id" />
 
             <div class="mb-3">
-                <label class="form-label">Name</label>
-                <input class="form-control" type="text" name="name" required />
+                <label for="name"
+                       class="form-label">
+                    Name
+                </label>
+
+                <input id="name"
+                       class="form-control"
+                       type="text"
+                       name="name"
+                       required />
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Email</label>
-                <input class="form-control" type="email" name="email" required />
+                <label for="email"
+                       class="form-label">
+                    Email
+                </label>
+
+                <input id="email"
+                       class="form-control"
+                       type="email"
+                       name="email"
+                       required />
             </div>
 
-            <button type="submit" class="btn btn-success">Sign Up</button>
+            <button type="submit"
+                    class="btn btn-success">
+                Sign Up
+            </button>
 
-            <a class="btn btn-secondary" asp-controller="Event" asp-action="Index">
+            <a asp-controller="Event"
+               asp-action="Index"
+               class="btn btn-secondary">
                 Back to Events
             </a>
         </form>
@@ -47,12 +73,37 @@
 }
 else
 {
-    <ul class="list-group">
+    <div class="list-group">
         @foreach (var attendee in Model.Attendees)
         {
-            <li class="list-group-item">
-                <strong>@attendee.Name</strong> (@attendee.Email)
-            </li>
+            <div class="list-group-item
+                                d-flex
+                                justify-content-between
+                                align-items-center">
+
+                <div>
+                    <strong>@attendee.Name</strong>
+                    <span>(@attendee.Email)</span>
+                </div>
+
+                <div>
+                    <a asp-controller="Event"
+                       asp-action="EditAttendee"
+                       asp-route-eventId="@Model.Id"
+                       asp-route-attendeeId="@attendee.Id"
+                       class="btn btn-sm btn-warning">
+                        Edit
+                    </a>
+
+                    <a asp-controller="Event"
+                       asp-action="DeleteAttendee"
+                       asp-route-eventId="@Model.Id"
+                       asp-route-attendeeId="@attendee.Id"
+                       class="btn btn-sm btn-danger">
+                        Delete
+                    </a>
+                </div>
+            </div>
         }
-    </ul>
+    </div>
 }

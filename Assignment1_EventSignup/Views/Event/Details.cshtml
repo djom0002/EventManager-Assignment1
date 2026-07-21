@@ -1,0 +1,57 @@
+﻿@model Assignment1_EventSignup.Models.Event
+
+@{
+    ViewData["Title"] = "Event Details";
+}
+
+<h1>Event Details</h1>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="card-title">@Model.Title</h2>
+
+        <p>
+            <strong>Description:</strong><br />
+            @Model.Description
+        </p>
+
+        <p>
+            <strong>Date:</strong>
+            @Model.Date.ToString("yyyy-MM-dd HH:mm")
+        </p>
+
+        <p>
+            <strong>Location:</strong>
+            @Model.Location
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.BannerUrl))
+        {
+            <img src="@Model.BannerUrl"
+                 alt="@Model.Title banner"
+                 class="img-fluid mb-3" />
+        }
+
+        <p>
+            <strong>Attendees:</strong>
+            @Model.Attendees.Count
+        </p>
+
+        <a asp-action="Edit"
+           asp-route-id="@Model.Id"
+           class="btn btn-warning">
+            Edit
+        </a>
+
+        <a asp-action="ManageAttendees"
+           asp-route-id="@Model.Id"
+           class="btn btn-primary">
+            Attendees
+        </a>
+
+        <a asp-action="Index"
+           class="btn btn-secondary">
+            Back to Events
+        </a>
+    </div>
+</div>
