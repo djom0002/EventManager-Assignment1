@@ -1,11 +1,13 @@
 ﻿using Assignment1_EventSignup.Data;
 using Assignment1_EventSignup.Models;
 using Assignment1_EventSignup.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Assignment1_EventSignup.Controllers
 {
+    [Authorize]
     public class EventController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -19,7 +21,8 @@ namespace Assignment1_EventSignup.Controllers
             _blobStorageService = blobStorageService;
         }
 
-        // READ: Display all events
+        // Anyone can view the event listing.
+        [AllowAnonymous]
         public async Task<IActionResult> Index()
         {
             var events = await _context.Events
@@ -29,7 +32,8 @@ namespace Assignment1_EventSignup.Controllers
             return View(events);
         }
 
-        // READ: Display one event and its attendees
+        // Anyone can view event details.
+        [AllowAnonymous]
         public async Task<IActionResult> Details(int id)
         {
             var selectedEvent = await _context.Events
@@ -44,14 +48,16 @@ namespace Assignment1_EventSignup.Controllers
             return View(selectedEvent);
         }
 
-        // CREATE: Display the Create Event form
+        // Only Organizers can display the Create form.
+        [Authorize(Roles = "Organizer")]
         [HttpGet]
         public IActionResult Create()
         {
             return View();
         }
 
-        // CREATE: Save a new event and upload its banner image
+        // Only Organizers can create events.
+        [Authorize(Roles = "Organizer")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
@@ -107,7 +113,8 @@ namespace Assignment1_EventSignup.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // UPDATE: Display the Edit Event form
+        // Only Organizers can display the Edit form.
+        [Authorize(Roles = "Organizer")]
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
@@ -121,7 +128,8 @@ namespace Assignment1_EventSignup.Controllers
             return View(selectedEvent);
         }
 
-        // UPDATE: Save changes to an event and optionally replace its banner
+        // Only Organizers can edit events.
+        [Authorize(Roles = "Organizer")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
@@ -152,11 +160,11 @@ namespace Assignment1_EventSignup.Controllers
             {
                 string[] allowedExtensions =
                 {
-            ".jpg",
-            ".jpeg",
-            ".png",
-            ".webp"
-        };
+                    ".jpg",
+                    ".jpeg",
+                    ".png",
+                    ".webp"
+                };
 
                 string extension = Path
                     .GetExtension(bannerImage.FileName)
@@ -189,18 +197,58 @@ namespace Assignment1_EventSignup.Controllers
             }
 
             existingEvent.Title = updatedEvent.Title.Trim();
-            existingEvent.Description = updatedEvent.Description.Trim();
+            existingEvent.Description =
+                updatedEvent.Description.Trim();
             existingEvent.Date = updatedEvent.Date;
             existingEvent.Location = updatedEvent.Location.Trim();
 
             await _context.SaveChangesAsync();
 
             return RedirectToAction(
-    nameof(Details),
-    new { id = existingEvent.Id });
+                nameof(Details),
+                new { id = existingEvent.Id });
         }
 
-        // Display attendees for one event
+        // Only Organizers can display the Delete confirmation.
+        [Authorize(Roles = "Organizer")]
+        [HttpGet]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var selectedEvent = await _context.Events
+                .FirstOrDefaultAsync(e => e.Id == id);
+
+            if (selectedEvent == null)
+            {
+                return NotFound();
+            }
+
+            return View(selectedEvent);
+        }
+
+        // Only Organizers can delete events.
+        [Authorize(Roles = "Organizer")]
+        [HttpPost]
+        [ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var selectedEvent = await _context.Events
+                .Include(e => e.Attendees)
+                .FirstOrDefaultAsync(e => e.Id == id);
+
+            if (selectedEvent == null)
+            {
+                return NotFound();
+            }
+
+            _context.Events.Remove(selectedEvent);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Only Organizers can open the attendee management page.
+        [Authorize(Roles = "Organizer")]
         [HttpGet]
         public async Task<IActionResult> ManageAttendees(int id)
         {
@@ -218,7 +266,72 @@ namespace Assignment1_EventSignup.Controllers
             return View(selectedEvent);
         }
 
-        // ATTENDEE UPDATE: Display the Edit Attendee form
+        // Only Organizers can add attendees.
+        [Authorize(Roles = "Organizer")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SignUp(
+            int eventId,
+            string name,
+            string email)
+        {
+            var selectedEvent =
+                await _context.Events.FindAsync(eventId);
+
+            if (selectedEvent == null)
+            {
+                return NotFound();
+            }
+
+            name = name.Trim();
+            email = email.Trim().ToLowerInvariant();
+
+            if (string.IsNullOrWhiteSpace(name) ||
+                string.IsNullOrWhiteSpace(email))
+            {
+                TempData["Message"] =
+                    "The attendee name and email are required.";
+
+                return RedirectToAction(
+                    nameof(ManageAttendees),
+                    new { id = eventId });
+            }
+
+            bool duplicateEmail = await _context.Attendees
+                .AnyAsync(a =>
+                    a.EventId == eventId &&
+                    a.Email.ToLower() == email);
+
+            if (duplicateEmail)
+            {
+                TempData["Message"] =
+                    "This email is already registered for this event.";
+
+                return RedirectToAction(
+                    nameof(ManageAttendees),
+                    new { id = eventId });
+            }
+
+            var attendee = new Attendee
+            {
+                Name = name,
+                Email = email,
+                EventId = eventId
+            };
+
+            _context.Attendees.Add(attendee);
+            await _context.SaveChangesAsync();
+
+            TempData["Message"] =
+                "Attendee added successfully.";
+
+            return RedirectToAction(
+                nameof(ManageAttendees),
+                new { id = eventId });
+        }
+
+        // Only Organizers can display the Edit Attendee form.
+        [Authorize(Roles = "Organizer")]
         [HttpGet]
         [Route("events/{eventId:int}/attendees/{attendeeId}/edit")]
         public async Task<IActionResult> EditAttendee(
@@ -238,7 +351,8 @@ namespace Assignment1_EventSignup.Controllers
             return View(attendee);
         }
 
-        // ATTENDEE UPDATE: Save attendee changes
+        // Only Organizers can save attendee changes.
+        [Authorize(Roles = "Organizer")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Route("events/{eventId:int}/attendees/{attendeeId}/edit")]
@@ -301,7 +415,8 @@ namespace Assignment1_EventSignup.Controllers
                 new { id = eventId });
         }
 
-        // ATTENDEE DELETE: Display confirmation page
+        // Only Organizers can display attendee deletion confirmation.
+        [Authorize(Roles = "Organizer")]
         [HttpGet]
         [Route("events/{eventId:int}/attendees/{attendeeId}/delete")]
         public async Task<IActionResult> DeleteAttendee(
@@ -322,7 +437,8 @@ namespace Assignment1_EventSignup.Controllers
             return View(attendee);
         }
 
-        // ATTENDEE DELETE: Permanently delete attendee
+        // Only Organizers can permanently delete an attendee.
+        [Authorize(Roles = "Organizer")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Route(

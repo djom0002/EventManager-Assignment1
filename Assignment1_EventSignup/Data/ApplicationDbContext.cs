@@ -1,9 +1,11 @@
-﻿using Assignment1_EventSignup.Models;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Assignment1_EventSignup.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Assignment1_EventSignup.Data
 {
-    public class ApplicationDbContext : DbContext
+    public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)

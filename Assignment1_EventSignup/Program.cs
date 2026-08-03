@@ -1,22 +1,25 @@
-using Assignment1_EventSignup.Services;
 using Assignment1_EventSignup.Data;
+using Assignment1_EventSignup.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Assignment1_EventSignup
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddRazorPages();
 
             builder.Services.AddScoped<BlobStorageService>();
 
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(
-                    builder.Configuration.GetConnectionString("DefaultConnection"),
+                    builder.Configuration.GetConnectionString(
+                        "DefaultConnection"),
                     sqlOptions =>
                     {
                         sqlOptions.EnableRetryOnFailure(
@@ -24,6 +27,22 @@ namespace Assignment1_EventSignup
                             maxRetryDelay: TimeSpan.FromSeconds(10),
                             errorNumbersToAdd: null);
                     }));
+
+            builder.Services
+                .AddDefaultIdentity<IdentityUser>(options =>
+                {
+                    options.SignIn.RequireConfirmedAccount = false;
+                })
+                .AddRoles<IdentityRole>()
+                .AddEntityFrameworkStores<ApplicationDbContext>();
+
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.LoginPath = "/Identity/Account/Login";
+                options.LogoutPath = "/Identity/Account/Logout";
+                options.AccessDeniedPath =
+                    "/Identity/Account/AccessDenied";
+            });
 
             var app = builder.Build();
 
@@ -37,37 +56,30 @@ namespace Assignment1_EventSignup
             app.UseStaticFiles();
 
             app.UseRouting();
+
+            app.UseAuthentication();
             app.UseAuthorization();
 
-            // Enables controllers that use attribute routing.
             app.MapControllers();
+            app.MapRazorPages();
 
-            // Keeps the original Home and Privacy routes working.
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}");
 
-            // Creates and seeds the database when the application starts.
-            using (var scope = app.Services.CreateScope())
+            // Create/update the database and seed events, roles and users.
+            try
             {
-                var services = scope.ServiceProvider;
+                await DbInitializer.InitializeAsync(app.Services);
+            }
+            catch (Exception exception)
+            {
+                var logger =
+                    app.Services.GetRequiredService<ILogger<Program>>();
 
-                try
-                {
-                    var context =
-                        services.GetRequiredService<ApplicationDbContext>();
-
-                    DbInitializer.Initialize(context);
-                }
-                catch (Exception exception)
-                {
-                    var logger =
-                        services.GetRequiredService<ILogger<Program>>();
-
-                    logger.LogError(
-                        exception,
-                        "An error occurred while creating or seeding the database.");
-                }
+                logger.LogError(
+                    exception,
+                    "An error occurred while creating or seeding the database.");
             }
 
             app.Run();
