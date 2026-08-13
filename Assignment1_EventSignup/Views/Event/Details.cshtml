@@ -2,9 +2,17 @@
 
 @{
     ViewData["Title"] = "Event Details";
+    var currentUserAttendeeId = ViewData["CurrentUserAttendeeId"] as string;
 }
 
 <h1>Event Details</h1>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-info">
+        @TempData["Message"]
+    </div>
+}
 
 <div class="card">
     <div class="card-body">
@@ -34,36 +42,70 @@
 
         <p>
             <strong>Number of attendees:</strong>
-            @Model.Attendees.Count
+            <span id="attendeeCount">@Model.Attendees.Count</span>
         </p>
 
         @if (User.Identity!.IsAuthenticated)
         {
-            <h3>Attendee List</h3>
-
-            @if (Model.Attendees.Count == 0)
+            @if (string.IsNullOrWhiteSpace(currentUserAttendeeId))
             {
-                <p>No attendees are registered for this event.</p>
+                <form asp-action="Register"
+                      asp-route-eventId="@Model.Id"
+                      method="post"
+                      class="mb-3">
+                    <button type="submit" class="btn btn-success">
+                        Register for Event
+                    </button>
+                </form>
             }
             else
             {
-                <ul class="list-group mb-3">
-                    @foreach (var attendee in Model.Attendees)
-                    {
-                        <li class="list-group-item">
-                            <strong>@attendee.Name</strong>
-                            <span>(@attendee.Email)</span>
-                        </li>
-                    }
-                </ul>
+                <form asp-action="Unregister"
+                      asp-route-eventId="@Model.Id"
+                      method="post"
+                      class="mb-3">
+                    <button type="submit" class="btn btn-outline-danger">
+                        Unregister
+                    </button>
+                </form>
             }
         }
         else
         {
-            <p class="text-muted">
-                Log in to view the attendee list.
+            <p>
+                <a asp-area="Identity"
+                   asp-page="/Account/Login"
+                   class="btn btn-success">
+                    Log in to Register
+                </a>
             </p>
         }
+
+        <h3>Attendee List</h3>
+
+        @if (Model.Attendees.Count == 0)
+        {
+            <p id="emptyAttendeeMessage">
+                No attendees are registered for this event.
+            </p>
+        }
+        else
+        {
+            <p id="emptyAttendeeMessage" class="d-none">
+                No attendees are registered for this event.
+            </p>
+        }
+
+        <ul id="attendeeList"
+            class="list-group mb-3 @(Model.Attendees.Count == 0 ? "d-none" : "")">
+            @foreach (var attendee in Model.Attendees)
+            {
+                <li class="list-group-item">
+                    <strong>@attendee.Name</strong>
+                    <span>(@attendee.Email)</span>
+                </li>
+            }
+        </ul>
 
         @if (User.IsInRole("Organizer"))
         {
@@ -92,3 +134,62 @@
         </a>
     </div>
 </div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script>
+        (() => {
+            const eventId = @Model.Id;
+            const attendeeCount = document.getElementById("attendeeCount");
+            const attendeeList = document.getElementById("attendeeList");
+            const emptyAttendeeMessage =
+                document.getElementById("emptyAttendeeMessage");
+
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl("/eventHub")
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on("ReceiveAttendeeUpdate", update => {
+                const count = update.attendeeCount ?? update.AttendeeCount;
+                const attendees = update.attendees ?? update.Attendees ?? [];
+
+                attendeeCount.textContent = count;
+
+                if (!attendeeList || !emptyAttendeeMessage) {
+                    return;
+                }
+
+                attendeeList.innerHTML = "";
+
+                attendees.forEach(attendee => {
+                    const name = attendee.name ?? attendee.Name;
+                    const email = attendee.email ?? attendee.Email;
+                    const item = document.createElement("li");
+
+                    item.className = "list-group-item";
+                    item.innerHTML =
+                        `<strong>${escapeHtml(name)}</strong> <span>(${escapeHtml(email)})</span>`;
+
+                    attendeeList.appendChild(item);
+                });
+
+                attendeeList.classList.toggle("d-none", attendees.length === 0);
+                emptyAttendeeMessage.classList.toggle(
+                    "d-none",
+                    attendees.length !== 0);
+            });
+
+            connection.start()
+                .then(() => connection.invoke("JoinEventGroup", eventId))
+                .catch(error => console.error(error));
+
+            function escapeHtml(value) {
+                const element = document.createElement("span");
+                element.textContent = value ?? "";
+
+                return element.innerHTML;
+            }
+        })();
+    </script>
+}

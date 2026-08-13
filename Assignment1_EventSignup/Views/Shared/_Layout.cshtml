@@ -71,6 +71,14 @@
     </header>
 
     <div class="container">
+        @if (User.IsInRole("Organizer"))
+        {
+            <div id="organizerNotification"
+                 class="alert alert-success d-none"
+                 role="alert">
+            </div>
+        }
+
         <main role="main" class="pb-3">
             @RenderBody()
         </main>
@@ -92,5 +100,32 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
+
+    @if (User.IsInRole("Organizer"))
+    {
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+        <script>
+            (() => {
+                const organizerNotification =
+                    document.getElementById("organizerNotification");
+
+                if (!organizerNotification) {
+                    return;
+                }
+
+                const connection = new signalR.HubConnectionBuilder()
+                    .withUrl("/eventHub")
+                    .withAutomaticReconnect()
+                    .build();
+
+                connection.on("ReceiveOrganizerNotification", message => {
+                    organizerNotification.textContent = message;
+                    organizerNotification.classList.remove("d-none");
+                });
+
+                connection.start().catch(error => console.error(error));
+            })();
+        </script>
+    }
 </body>
 </html>

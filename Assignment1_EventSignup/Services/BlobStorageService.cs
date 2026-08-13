@@ -5,24 +5,26 @@ namespace Assignment1_EventSignup.Services
 {
     public class BlobStorageService
     {
-        private readonly BlobContainerClient _containerClient;
+        private readonly BlobContainerClient? _containerClient;
+        private readonly IWebHostEnvironment _environment;
 
-        public BlobStorageService(IConfiguration configuration)
+        public BlobStorageService(
+            IConfiguration configuration,
+            IWebHostEnvironment environment)
         {
+            _environment = environment;
+
             string? connectionString =
                 configuration.GetConnectionString("AzureBlobStorage");
 
-            if (string.IsNullOrWhiteSpace(connectionString))
+            if (!string.IsNullOrWhiteSpace(connectionString))
             {
-                throw new InvalidOperationException(
-                    "Azure Blob Storage connection string is missing.");
+                var blobServiceClient =
+                    new BlobServiceClient(connectionString);
+
+                _containerClient =
+                    blobServiceClient.GetBlobContainerClient("eventbanners");
             }
-
-            var blobServiceClient =
-                new BlobServiceClient(connectionString);
-
-            _containerClient =
-                blobServiceClient.GetBlobContainerClient("eventbanners");
         }
 
         public async Task<string> UploadAsync(IFormFile file)
@@ -32,13 +34,23 @@ namespace Assignment1_EventSignup.Services
                 throw new ArgumentException("A file is required.");
             }
 
+            if (_containerClient != null)
+            {
+                return await UploadToBlobAsync(file);
+            }
+
+            return await UploadToLocalAsync(file);
+        }
+
+        private async Task<string> UploadToBlobAsync(IFormFile file)
+        {
             string extension = Path.GetExtension(file.FileName);
 
             string uniqueFileName =
                 $"{Guid.NewGuid()}{extension}";
 
             BlobClient blobClient =
-                _containerClient.GetBlobClient(uniqueFileName);
+                _containerClient!.GetBlobClient(uniqueFileName);
 
             var uploadOptions = new BlobUploadOptions
             {
@@ -55,6 +67,26 @@ namespace Assignment1_EventSignup.Services
                 uploadOptions);
 
             return blobClient.Uri.ToString();
+        }
+
+        private async Task<string> UploadToLocalAsync(IFormFile file)
+        {
+            string uploadsFolder = Path.Combine(
+                _environment.WebRootPath,
+                "uploads",
+                "eventbanners");
+
+            Directory.CreateDirectory(uploadsFolder);
+
+            string uniqueFileName =
+                $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+
+            string filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+            await using Stream outputStream = File.Create(filePath);
+            await file.CopyToAsync(outputStream);
+
+            return $"/uploads/eventbanners/{uniqueFileName}";
         }
     }
 }

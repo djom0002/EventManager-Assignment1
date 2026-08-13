@@ -165,7 +165,8 @@ namespace Assignment1_EventSignup.Data
                     "A practical workshop about ASP.NET Core routing.",
                 Date = new DateTime(2026, 9, 10, 10, 0, 0),
                 Location = "Algonquin College",
-                BannerUrl = null
+                BannerUrl = null,
+                OrganizerUserId = organizer.Id
             };
 
             var event2 = new Event
@@ -175,7 +176,8 @@ namespace Assignment1_EventSignup.Data
                     "A conference about cloud, AI, and enterprise applications.",
                 Date = new DateTime(2026, 9, 17, 9, 0, 0),
                 Location = "Ottawa Convention Centre",
-                BannerUrl = null
+                BannerUrl = null,
+                OrganizerUserId = organizer.Id
             };
 
             var event3 = new Event
@@ -185,7 +187,8 @@ namespace Assignment1_EventSignup.Data
                     "A training session about Entity Framework Core and Azure SQL.",
                 Date = new DateTime(2026, 9, 24, 13, 0, 0),
                 Location = "Online",
-                BannerUrl = null
+                BannerUrl = null,
+                OrganizerUserId = organizer.Id
             };
 
             event1.Attendees.AddRange(new[]
@@ -193,7 +196,8 @@ namespace Assignment1_EventSignup.Data
                 new Attendee
                 {
                     Name = "Alice Smith",
-                    Email = "alice@example.com"
+                    Email = "alice@example.com",
+                    UserId = attendee.Id
                 },
                 new Attendee
                 {

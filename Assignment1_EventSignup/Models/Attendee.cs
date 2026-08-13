@@ -13,6 +13,8 @@ namespace Assignment1_EventSignup.Models
         [EmailAddress]
         public string Email { get; set; } = string.Empty;
 
+        public string? UserId { get; set; }
+
         public int EventId { get; set; }
 
         public Event? Event { get; set; }

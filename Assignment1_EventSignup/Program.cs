@@ -1,4 +1,5 @@
 using Assignment1_EventSignup.Data;
+using Assignment1_EventSignup.Hubs;
 using Assignment1_EventSignup.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,7 @@ namespace Assignment1_EventSignup
 
             builder.Services.AddControllersWithViews();
             builder.Services.AddRazorPages();
+            builder.Services.AddSignalR();
 
             builder.Services.AddScoped<BlobStorageService>();
 
@@ -62,6 +64,7 @@ namespace Assignment1_EventSignup
 
             app.MapControllers();
             app.MapRazorPages();
+            app.MapHub<EventHub>("/eventHub");
 
             app.MapControllerRoute(
                 name: "default",

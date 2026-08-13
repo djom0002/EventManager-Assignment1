@@ -1,9 +1,12 @@
 ﻿using Assignment1_EventSignup.Data;
+using Assignment1_EventSignup.Hubs;
 using Assignment1_EventSignup.Models;
 using Assignment1_EventSignup.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace Assignment1_EventSignup.Controllers
 {
@@ -12,13 +15,16 @@ namespace Assignment1_EventSignup.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly BlobStorageService _blobStorageService;
+        private readonly IHubContext<EventHub> _hubContext;
 
         public EventController(
             ApplicationDbContext context,
-            BlobStorageService blobStorageService)
+            BlobStorageService blobStorageService,
+            IHubContext<EventHub> hubContext)
         {
             _context = context;
             _blobStorageService = blobStorageService;
+            _hubContext = hubContext;
         }
 
         // Anyone can view the event listing.
@@ -44,6 +50,16 @@ namespace Assignment1_EventSignup.Controllers
             {
                 return NotFound();
             }
+
+            var currentUserId =
+                User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            ViewData["CurrentUserAttendeeId"] =
+                string.IsNullOrWhiteSpace(currentUserId)
+                    ? null
+                    : selectedEvent.Attendees
+                        .FirstOrDefault(a => a.UserId == currentUserId)
+                        ?.Id;
 
             return View(selectedEvent);
         }
@@ -106,6 +122,9 @@ namespace Assignment1_EventSignup.Controllers
                 newEvent.BannerUrl =
                     await _blobStorageService.UploadAsync(bannerImage);
             }
+
+            newEvent.OrganizerUserId =
+                User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             _context.Events.Add(newEvent);
             await _context.SaveChangesAsync();
@@ -466,6 +485,143 @@ namespace Assignment1_EventSignup.Controllers
             return RedirectToAction(
                 nameof(ManageAttendees),
                 new { id = eventId });
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Route("events/{eventId:int}/register")]
+        public async Task<IActionResult> Register(int eventId)
+        {
+            var selectedEvent = await _context.Events
+                .Include(e => e.Attendees)
+                .FirstOrDefaultAsync(e => e.Id == eventId);
+
+            if (selectedEvent == null)
+            {
+                return NotFound();
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Challenge();
+            }
+
+            bool alreadyRegistered = selectedEvent.Attendees
+                .Any(a => a.UserId == userId);
+
+            if (alreadyRegistered)
+            {
+                TempData["Message"] =
+                    "You are already registered for this event.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = eventId });
+            }
+
+            var email =
+                User.FindFirstValue(ClaimTypes.Email) ??
+                User.Identity?.Name ??
+                "attendee@example.com";
+
+            var attendee = new Attendee
+            {
+                Name = email,
+                Email = email.Trim().ToLowerInvariant(),
+                UserId = userId,
+                EventId = eventId
+            };
+
+            _context.Attendees.Add(attendee);
+            await _context.SaveChangesAsync();
+
+            await SendAttendeeUpdateAsync(eventId, attendee.Name);
+
+            if (!string.IsNullOrWhiteSpace(selectedEvent.OrganizerUserId))
+            {
+                await _hubContext.Clients
+                    .User(selectedEvent.OrganizerUserId)
+                    .SendAsync(
+                        "ReceiveOrganizerNotification",
+                        $"{attendee.Email} just registered for your {selectedEvent.Title}.");
+            }
+
+            TempData["Message"] =
+                "You are registered for this event.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = eventId });
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Route("events/{eventId:int}/unregister")]
+        public async Task<IActionResult> Unregister(int eventId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Challenge();
+            }
+
+            var attendee = await _context.Attendees
+                .FirstOrDefaultAsync(a =>
+                    a.EventId == eventId &&
+                    a.UserId == userId);
+
+            if (attendee == null)
+            {
+                TempData["Message"] =
+                    "You are not registered for this event.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = eventId });
+            }
+
+            _context.Attendees.Remove(attendee);
+            await _context.SaveChangesAsync();
+
+            await SendAttendeeUpdateAsync(eventId, attendee.Name);
+
+            TempData["Message"] =
+                "You have unregistered from this event.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = eventId });
+        }
+
+        private async Task SendAttendeeUpdateAsync(
+            int eventId,
+            string attendeeName)
+        {
+            var attendees = await _context.Attendees
+                .Where(a => a.EventId == eventId)
+                .OrderBy(a => a.Name)
+                .Select(a => new
+                {
+                    a.Name,
+                    a.Email
+                })
+                .ToListAsync();
+
+            await _hubContext.Clients
+                .Group($"event-{eventId}")
+                .SendAsync(
+                    "ReceiveAttendeeUpdate",
+                    new
+                    {
+                        AttendeeCount = attendees.Count,
+                        AttendeeName = attendeeName,
+                        Attendees = attendees
+                    });
         }
     }
 }
